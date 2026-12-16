@@ -20,3 +20,7 @@ optimum-quanto==0.2.6
 scenedetect
 moviepy==1.0.3
 decord
+
+torch==2.4.1
+torchvision==0.19.1
+torchaudio==2.4.1

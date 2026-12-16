@@ -53,6 +53,7 @@ image = (
     )
     # Install all other dependencies from the original requirements file.
     .pip_install_from_requirements("infinitetalk/requirements.txt")
+    .run_commands("cd /root && PYTHONPATH=/root:/root/infinitetalk python -c \"import torch, flash_attn, xformers; print(torch.__version__); from diffusers import ModelMixin, ConfigMixin; import transformers, librosa\"")
 )
 
 # --- CPU-only API Class for w polling ---
@@ -119,7 +120,7 @@ class API:
     experimental_options={"enable_gpu_snapshot": True},
     image=image,
     volumes={MODEL_DIR: model_volume, OUTPUT_DIR: output_volume},
-    scaledown_window=2, #scale down after 2 seconds. default is 60 seconds. for testing, just scale down for now
+    scaledown_window=120,
     timeout=2700,  # 45 minutes timeout for large model downloads and initialization
 )
 class Model:

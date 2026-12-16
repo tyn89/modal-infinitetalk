@@ -454,6 +454,8 @@ def process_tts_multi(text, save_dir, voice1, voice2):
     # sum, _ = librosa.load(save_path_sum, sr=16000)
     return s1, s2, save_path_sum
 
+_PIPE = None
+
 def generate(args):
     rank = int(os.getenv("RANK", 0))
     world_size = int(os.getenv("WORLD_SIZE", 1))
@@ -525,29 +527,33 @@ def generate(args):
     assert args.task == "infinitetalk-14B", 'You should choose infinitetalk in args.task.'
     
 
-    logging.info("Creating infinitetalk pipeline.")
-    wan_i2v = wan.InfiniteTalkPipeline(
-        config=cfg,
-        checkpoint_dir=args.ckpt_dir,
-        quant_dir=args.quant_dir,
-        device_id=device,
-        rank=rank,
-        t5_fsdp=args.t5_fsdp,
-        dit_fsdp=args.dit_fsdp, 
-        use_usp=(args.ulysses_size > 1 or args.ring_size > 1),  
-        t5_cpu=args.t5_cpu,
-        lora_dir=args.lora_dir,
-        lora_scales=args.lora_scale,
-        quant=args.quant,
-        dit_path=args.dit_path,
-        infinitetalk_dir=args.infinitetalk_dir
-    )
-    if args.num_persistent_param_in_dit is not None:
-        wan_i2v.vram_management = True
-        wan_i2v.enable_vram_management(
-            num_persistent_param_in_dit=args.num_persistent_param_in_dit
+    global _PIPE
+    if _PIPE is None:
+        logging.info("Creating infinitetalk pipeline.")
+        wan_i2v = wan.InfiniteTalkPipeline(
+            config=cfg,
+            checkpoint_dir=args.ckpt_dir,
+            quant_dir=args.quant_dir,
+            device_id=device,
+            rank=rank,
+            t5_fsdp=args.t5_fsdp,
+            dit_fsdp=args.dit_fsdp, 
+            use_usp=(args.ulysses_size > 1 or args.ring_size > 1),  
+            t5_cpu=args.t5_cpu,
+            lora_dir=args.lora_dir,
+            lora_scales=args.lora_scale,
+            quant=args.quant,
+            dit_path=args.dit_path,
+            infinitetalk_dir=args.infinitetalk_dir
         )
-    
+        if args.num_persistent_param_in_dit is not None:
+            wan_i2v.vram_management = True
+            wan_i2v.enable_vram_management(
+                num_persistent_param_in_dit=args.num_persistent_param_in_dit
+            )
+        _PIPE = wan_i2v
+    wan_i2v = _PIPE
+
     generated_list = []
     with open(args.input_json, 'r', encoding='utf-8') as f:
         input_data = json.load(f)
